@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Options Strategy & Range Calculator</title>
+    <style>
+        :root {
+            --bg-main: #0f172a;
+            --bg-card: #1e293b;
+            --border: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #38bdf8;
+            --bullish: #22c55e;
+            --bearish: #ef4444;
+            --neutral: #e2e8f0;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .calculator-container {
+            max-width: 1000px;
+            margin: 40px auto;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        h2 {
+            margin-top: 0;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 15px;
+            color: var(--accent);
+        }
+
+        .grid-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .grid-layout { grid-template-columns: 1fr; }
+        }
+
+        /* Forms and Inputs */
+        .input-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-group label {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .input-group input {
+            background: var(--bg-main);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .input-group input:focus {
+            border-color: var(--accent);
+        }
+
+        button {
+            grid-column: span 2;
+            background: var(--accent);
+            color: var(--bg-main);
+            font-weight: bold;
+            border: none;
+            padding: 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.2s ease;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background: #7dd3fc;
+        }
+
+        /* Results Formatting */
+        .result-section {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .card {
+            background: var(--bg-main);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 15px;
+        }
+
+        .card h3 {
+            margin-top: 0;
+            margin-bottom: 12px;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .stat-row:last-child { margin-bottom: 0; }
+
+        .trend-bullish { color: var(--bullish); }
+        .trend-bearish { color: var(--bearish); }
+        .trend-neutral { color: var(--neutral); }
+        .grade-a { color: var(--bullish); font-weight: bold; }
+        .grade-b { color: var(--accent); }
+        .grade-c { color: #f59e0b; }
+
+        .range-card p {
+            margin: 8px 0;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* Condor Display UI */
+        .condor-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            text-align: center;
+        }
+
+        .ic-wing {
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .call-side { background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); }
+        .put-side { background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.3); }
+        .ic-width {
+            grid-column: span 2;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calculator-container">
+        <h2>📊 Options Range & Iron Condor Calculator</h2>
+        
+        <div class="grid-layout">
+            <form id="calcForm" class="input-section">
+                <div class="input-group">
+                    <label for="spot">Spot Price ($)</label>
+                    <input type="number" id="spot" step="any" required placeholder="e.g., 4500">
+                </div>
+                <div class="input-group">
+                    <label for="vix">VIX (%)</label>
+                    <input type="number" id="vix" step="any" required placeholder="e.g., 15.4">
+                </div>
+                <div class="input-group">
+                    <label for="iv">Implied Volatility (IV %)</label>
+                    <input type="number" id="iv" step="any" required placeholder="e.g., 18.5">
+                </div>
+                <div class="input-group">
+                    <label for="atr">ATR</label>
+                    <input type="number" id="atr" step="any" required placeholder="e.g., 42.1">
+                </div>
+                <div class="input-group">
+                    <label for="rsi">RSI (14)</label>
+                    <input type="number" id="rsi" step="any" required placeholder="e.g., 55">
+                </div>
+                <div class="input-group">
+                    <label for="pcr">Put-Call Ratio (PCR)</label>
+                    <input type="number" id="pcr" step="any" required placeholder="e.g., 0.95">
+                </div>
+                <div class="input-group">
+                    <label for="dte">Days to Expiration (DTE)</label>
+                    <input type="number" id="dte" step="any" required placeholder="e.g., 7">
+                </div>
+                <div class="input-group">
+                    <label for="hist">Historical Vol % (Optional)</label>
+                    <input type="number" id="hist" step="any" placeholder="Calculated if empty">
+                </div>
+                
+                <button type="button" id="submitBtn">Calculate Strategy</button>
+            </form>
+
+            <div id="result" class="result-section" style="display: none;">
+                
+                <div class="card metric-card">
+                    <h3>Market Bias</h3>
+                    <div id="bias"></div>
+                </div>
+
+                <div class="card range-card">
+                    <h3>Expected Probability Ranges</h3>
+                    <p id="range68"></p>
+                    <p id="range85"></p>
+                    <p id="range95"></p>
+                </div>
+
+                <div class="card condor-card">
+                    <h3>Suggested Iron Condor</h3>
+                    <div id="ic" class="condor-grid"></div>
+                </div>
+
+                <div class="card management-card">
+                    <h3>Trade Management & Risk</h3>
+                    <div id="sl"></div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById("submitBtn").addEventListener("click", calculate);
+
+        function calculate() {
+            const getVal = (id) => parseFloat(document.getElementById(id).value);
+
+            const spot = getVal("spot");
+            const vix = getVal("vix");
+            const iv = getVal("iv");
+            const atr = getVal("atr");
+            const rsi = getVal("rsi");
+            const pcr = getVal("pcr");
+            const dte = getVal("dte");
+            let hist = getVal("hist");
+
+            if ([spot, vix, iv, atr, rsi, pcr, dte].some(isNaN)) {
+                alert("Please fill out all required fields with valid numbers.");
+                return;
+            }
+
+            if (isNaN(hist) || hist === 0) {
+                hist = ((atr * Math.sqrt(5)) / spot) * 100;
+            }
+
+            const ivMove = spot * ((iv / 100) * Math.sqrt(dte / 365));
+            const atrMove = atr * Math.sqrt(dte);
+            const histMove = spot * (hist / 100);
+
+            let move = (ivMove * 0.45) + (atrMove * 0.35) + (histMove * 0.20);
+
+            let vixFactor = 1.35;
+            if (vix < 12) vixFactor = 0.85;
+            else if (vix < 15) vixFactor = 1.0;
+            else if (vix < 18) vixFactor = 1.1;
+            else if (vix < 22) vixFactor = 1.2;
+
+            move *= vixFactor;
+
+            const formatRange = (mult) => ({
+                lower: (spot - move * mult).toFixed(2),
+                upper: (spot + move * mult).toFixed(2)
+            });
+
+            const r68 = formatRange(0.70);
+            const r85 = formatRange(1.00);
+            const r95 = formatRange(1.30);
+
+            let trend = "Neutral";
+            let score = 50;
+
+            if (rsi > 60) { trend = "Bullish"; score += 15; }
+            if (rsi < 40) { trend = "Bearish"; score -= 15; }
+            if (pcr > 1.0) score += 10;
+            if (pcr < 0.9) score -= 10;
+
+            let width = 20;
+            if (move > spot * 0.02) width = 50;
+            if (move > spot * 0.04) width = 100;
+
+            const sellPE = Math.floor(r85.lower / 10) * 10;
+            const sellCE = Math.ceil(r85.upper / 10) * 10;
+            const buyPE = sellPE - width;
+            const buyCE = sellCE + width;
+
+            const probability = Math.max(50, Math.min(95, 90 - (vix - 12)));
+            let grade = "B";
+            if (probability >= 85) grade = "A";
+            if (probability < 75)  grade = "C";
+
+            document.getElementById("bias").innerHTML = `
+                <div class="stat-row"><span>Market Bias:</span> <strong class="trend-${trend.toLowerCase()}">${trend}</strong></div>
+                <div class="stat-row"><span>Bias Score:</span> <strong>${score} / 100</strong></div>
+            `;
+
+            document.getElementById("range68").innerHTML = `<span>68% Range (±0.7σ):</span> <strong>${r68.lower} – ${r68.upper}</strong>`;
+            document.getElementById("range85").innerHTML = `<span>85% Safe Range (±1.0σ):</span> <strong>${r85.lower} – ${r85.upper}</strong>`;
+            document.getElementById("range95").innerHTML = `<span>95% Extreme Range (±1.3σ):</span> <strong>${r95.lower} – ${r95.upper}</strong>`;
+
+            document.getElementById("ic").innerHTML = `
+                <div class="ic-wing call-side">
+                    <div><strong>Short CE:</strong> ${sellCE}</div>
+                    <div><strong>Long CE:</strong> ${buyCE}</div>
+                </div>
+                <div class="ic-wing put-side">
+                    <div><strong>Short PE:</strong> ${sellPE}</div>
+                    <div><strong>Long PE:</strong> ${buyPE}</div>
+                </div>
+                <div class="ic-width">Wing Width: $${width}</div>
+            `;
+
+            document.getElementById("sl").innerHTML = `
+                <div class="stat-row"><span>Probability of Profit:</span> <strong>${probability.toFixed(0)}%</strong></div>
+                <div class="stat-row"><span>Trade Setup Grade:</span> <strong class="grade-${grade.toLowerCase()}">${grade}</strong></div>
+                <hr style="border-color: #334155; margin: 10px 0;">
+                <div class="stat-row"><span>Stop Loss (SL):</span> <span>1.5 × Premium Received</span></div>
+                <div class="stat-row"><span>Profit Target:</span> <span>50% Max Decay</span></div>
+            `;
+
+            document.getElementById("result").style.display = "block";
+        }
+    </script>
+</body>
+</html>
